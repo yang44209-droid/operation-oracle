@@ -106,8 +106,13 @@ theme, and the presentation deck are not implemented.
 Phase 3 automated HTTP smoke passed against the packaged WAR on Tomcat 9: health,
 authentication, CSRF rejection, strict validation, all three response languages,
 deterministic same-day selection, two-session isolation, bounded concurrent requests,
-real reading persistence, and targeted smoke-data cleanup were verified. Browser
-visual inspection remains a separate manual activity.
+real reading persistence, and targeted smoke-data cleanup were verified.
+
+Manual browser validation also passed for Simplified Chinese, English, and Japanese
+interface switching, authenticated-session preservation, current-page preservation,
+Fortune form interaction, and localized result rendering. No mojibake, duplicate
+language selector, unexpected logout, cross-session language leakage, or obvious
+layout issue was observed during manual validation.
 
 The UI calls the converted China Standard Time value **Beijing Time** (北京时间/
 北京時間). Internally the application correctly uses the canonical IANA zone ID
