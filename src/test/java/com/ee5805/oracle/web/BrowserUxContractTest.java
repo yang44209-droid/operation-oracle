@@ -29,8 +29,12 @@ class BrowserUxContractTest {
 
     @Test void resultUsesLocalizedBeijingTimeAndNeverAsiaBeijing() throws Exception {
         String result = read("src/main/webapp/WEB-INF/views/fortune-result.jsp");
-        assertTrue(result.contains("Beijing Time")); assertTrue(result.contains("北京时间")); assertTrue(result.contains("北京時間"));
+        assertTrue(result.contains("${view.messages.htmlLang}"));
+        assertFalse(result.contains("<c:choose>"));
+        assertFalse(result.contains("beijingBirthTime.dateTime"));
+        assertFalse(result.contains("${view.result.mock}"));
         assertFalse(result.contains("Shanghai Time"));
+        assertFalse(result.matches("(?s).*<%[^@].*"));
         assertFalse(read("src/main/java/com/ee5805/oracle/time/BeijingTimeConverter.java").contains("Asia/Beijing"));
     }
 

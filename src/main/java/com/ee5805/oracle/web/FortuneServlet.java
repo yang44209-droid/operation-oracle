@@ -79,7 +79,7 @@ public final class FortuneServlet extends HttpServlet {
             BirthProfile birth = new BirthProfile(user.getBirthDate(), user.getBirthTime(), user.getBirthZoneId());
             GenerateFortuneResult result = service.generate(
                     new GenerateFortuneCommand(user.getUserId(), birth, interests, language));
-            request.setAttribute("result", result);
+            request.setAttribute("view", new FortuneResultViewModel(result));
             request.getRequestDispatcher(RESULT_VIEW).forward(request, response);
         } catch (FortunePersistenceException exception) {
             logPersistenceFailure(exception);

@@ -90,7 +90,8 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 - JDBC fortune catalog and reading sink adapters with parameterized SQL and fresh connections
 - Authenticated `/fortune` GET/POST flow with strict interest and language selection
 - CSRF-protected mock BaZi and multilingual mock interpretation pages
-- Browser-selectable Simplified Chinese, English and Japanese interpretations
+- Fully localized Simplified Chinese, English and Japanese fortune result views,
+  including static labels, formatted Beijing Time, categories, interests and interpretations
 - Fortune reading snapshot persistence in the existing `fortune_readings` schema
 
 The current BaZi and interpretation services are deliberately mock implementations
