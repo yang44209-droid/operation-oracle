@@ -121,6 +121,9 @@ public final class FortuneServlet extends HttpServlet {
         if (request.getAttribute("selectedInterests") == null) {
             request.setAttribute("selectedInterests", Collections.emptySet());
         }
+        if (request.getAttribute("selectedLanguage") == null) {
+            request.setAttribute("selectedLanguage", ResponseLanguage.ZH_CN.getCode());
+        }
         request.setAttribute("interestOptions", Interest.values());
         request.setAttribute("languageOptions", ResponseLanguage.values());
         ViewSupport.exposeCsrfToken(request);

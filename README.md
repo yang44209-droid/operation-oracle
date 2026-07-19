@@ -75,6 +75,9 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 ## Current capabilities
 
 - Registration with server-side input and IANA time-zone validation
+- Global UTF-8 request and response handling before CSRF or form parameter parsing
+- Verified utf8mb4 persistence and browser display for Chinese birth places
+- Complete IANA time-zone selection with common zones placed first
 - PBKDF2-HMAC-SHA256 password hashing
 - Login, logout, 30-minute sessions and session-fixation protection
 - CSRF protection for authentication POST forms
@@ -87,6 +90,7 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 - JDBC fortune catalog and reading sink adapters with parameterized SQL and fresh connections
 - Authenticated `/fortune` GET/POST flow with strict interest and language selection
 - CSRF-protected mock BaZi and multilingual mock interpretation pages
+- Browser-selectable Simplified Chinese, English and Japanese interpretations
 - Fortune reading snapshot persistence in the existing `fortune_readings` schema
 
 The current BaZi and interpretation services are deliberately mock implementations
@@ -98,3 +102,7 @@ authentication, CSRF rejection, strict validation, all three response languages,
 deterministic same-day selection, two-session isolation, bounded concurrent requests,
 real reading persistence, and targeted smoke-data cleanup were verified. Browser
 visual inspection remains a separate manual activity.
+
+The UI calls the converted China Standard Time value **Beijing Time** (北京时间/
+北京時間). Internally the application correctly uses the canonical IANA zone ID
+`Asia/Shanghai`; `Asia/Beijing` is not a valid or accepted zone ID.

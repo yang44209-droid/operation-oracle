@@ -44,6 +44,12 @@ class RegistrationValidatorTest {
                 .containsKey("birthZoneId"));
     }
 
+    @Test
+    void rejectsNonexistentAsiaBeijingAlias() {
+        assertTrue(validWith("oracle_user", "password1", "password1", "2000-01-02", "Asia/Beijing")
+                .containsKey("birthZoneId"));
+    }
+
     private Map<String, String> validWith(String username, String password, String confirmation,
                                           String date, String zone) {
         return validate(username, password, confirmation, "Hong Kong", date, "13:45", zone);

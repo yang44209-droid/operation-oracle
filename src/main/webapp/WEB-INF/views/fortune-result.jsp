@@ -4,7 +4,7 @@
 <title>Fortune Result - Operation Oracle</title><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/app.css"></head>
 <body><main><h1>Your Fortune</h1><p class="notice">Mock result — for education and entertainment only.</p>
 <section class="card"><h2>BaZi snapshot</h2><dl>
-<dt>Beijing birth time</dt><dd><c:out value="${result.baziResult.beijingBirthTime.dateTime}"/></dd>
+<dt><c:choose><c:when test="${result.responseLanguage.code == 'zh-CN'}">北京时间</c:when><c:when test="${result.responseLanguage.code == 'ja'}">北京時間</c:when><c:otherwise>Beijing Time</c:otherwise></c:choose></dt><dd><c:out value="${result.baziResult.beijingBirthTime.dateTime}"/></dd>
 <dt>Year pillar</dt><dd><c:out value="${result.baziResult.yearPillar}"/></dd><dt>Month pillar</dt><dd><c:out value="${result.baziResult.monthPillar}"/></dd>
 <dt>Day pillar</dt><dd><c:out value="${result.baziResult.dayPillar}"/></dd><dt>Hour pillar</dt><dd><c:out value="${result.baziResult.hourPillar}"/></dd>
 <dt>Combined BaZi</dt><dd><c:out value="${result.baziResult.combinedBazi}"/></dd><dt>Mock</dt><dd><c:out value="${result.mock}"/></dd></dl></section>

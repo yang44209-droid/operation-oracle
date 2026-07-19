@@ -27,6 +27,7 @@ public final class RegisterServlet extends HttpServlet {
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
+        exposeTimeZones(request);
         ViewSupport.exposeCsrfToken(request);
         request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
     }
@@ -78,7 +79,13 @@ public final class RegisterServlet extends HttpServlet {
                           Map<String, String> errors) throws ServletException, IOException {
         request.setAttribute("errors", errors);
         request.setAttribute("form", data);
+        exposeTimeZones(request);
         ViewSupport.exposeCsrfToken(request);
         request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
+    }
+
+    private void exposeTimeZones(HttpServletRequest request) {
+        request.setAttribute("commonTimeZones", TimeZoneOptions.common());
+        request.setAttribute("remainingTimeZones", TimeZoneOptions.remaining());
     }
 }

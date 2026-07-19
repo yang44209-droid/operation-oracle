@@ -18,10 +18,13 @@
 <c:if test="${not empty errors.birthDate}"><span class="error"><c:out value="${errors.birthDate}"/></span></c:if></label>
 <label>Birth time<input type="time" name="birthTime" required value="<c:out value='${form.birthTime}'/>">
 <c:if test="${not empty errors.birthTime}"><span class="error"><c:out value="${errors.birthTime}"/></span></c:if></label>
-<label>Birth time zone<select name="birthZoneId" required>
-<c:forEach items="${['Asia/Hong_Kong','Asia/Shanghai','Asia/Tokyo','Europe/London','America/New_York']}" var="zone">
+<label for="birthZoneId">Birth time zone<select id="birthZoneId" name="birthZoneId" required size="10">
+<optgroup label="Common time zones"><c:forEach items="${commonTimeZones}" var="zone">
 <option value="${zone}" ${form.birthZoneId eq zone ? 'selected' : ''}><c:out value="${zone}"/></option>
-</c:forEach></select>
+</c:forEach></optgroup>
+<optgroup label="All other IANA time zones"><c:forEach items="${remainingTimeZones}" var="zone">
+<option value="${zone}" ${form.birthZoneId eq zone ? 'selected' : ''}><c:out value="${zone}"/></option>
+</c:forEach></optgroup></select>
 <c:if test="${not empty errors.birthZoneId}"><span class="error"><c:out value="${errors.birthZoneId}"/></span></c:if></label>
 <button type="submit">Register</button></form><p>Already registered? <a href="${pageContext.request.contextPath}/login">Sign in</a>.</p>
 </main></body></html>

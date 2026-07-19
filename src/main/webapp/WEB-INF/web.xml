@@ -4,6 +4,16 @@
          xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee https://xmlns.jcp.org/xml/ns/javaee/web-app_4_0.xsd"
          version="4.0">
     <display-name>Operation Oracle</display-name>
+    <filter><filter-name>characterEncodingFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.CharacterEncodingFilter</filter-class></filter>
+    <filter-mapping><filter-name>characterEncodingFilter</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+    <filter><filter-name>csrfFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.CsrfFilter</filter-class></filter>
+    <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/register</url-pattern></filter-mapping>
+    <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/login</url-pattern></filter-mapping>
+    <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/logout</url-pattern></filter-mapping>
+    <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/fortune</url-pattern></filter-mapping>
+    <filter><filter-name>authFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.AuthFilter</filter-class></filter>
+    <filter-mapping><filter-name>authFilter</filter-name><url-pattern>/dashboard</url-pattern></filter-mapping>
+    <filter-mapping><filter-name>authFilter</filter-name><url-pattern>/fortune</url-pattern></filter-mapping>
     <welcome-file-list>
         <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>

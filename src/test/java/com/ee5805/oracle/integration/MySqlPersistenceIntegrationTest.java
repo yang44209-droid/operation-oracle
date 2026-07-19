@@ -42,7 +42,7 @@ class MySqlPersistenceIntegrationTest {
             connection.setAutoCommit(false);
             try {
                 long userId = insertUser(connection, username, passwordHash);
-                verifyUser(connection, username, passwordHash);
+                verifyUser(connection, username, passwordHash, "重庆市");
                 assertThrows(SQLIntegrityConstraintViolationException.class,
                         () -> insertUser(connection, username, passwordHash));
                 verifyFortune(connection, 1);
@@ -62,7 +62,7 @@ class MySqlPersistenceIntegrationTest {
         try (PreparedStatement statement = connection.prepareStatement(sql, new String[] {"user_id"})) {
             statement.setString(1, username);
             statement.setString(2, hash);
-            statement.setString(3, "Integration Test");
+            statement.setString(3, "重庆市");
             statement.setDate(4, Date.valueOf("2000-01-02"));
             statement.setTime(5, Time.valueOf("13:45:00"));
             statement.setString(6, "Asia/Hong_Kong");
@@ -74,13 +74,14 @@ class MySqlPersistenceIntegrationTest {
         }
     }
 
-    private void verifyUser(Connection connection, String username, String expectedHash) throws SQLException {
+    private void verifyUser(Connection connection, String username, String expectedHash, String expectedPlace) throws SQLException {
         try (PreparedStatement statement = connection.prepareStatement(
-                "SELECT password_hash FROM users WHERE username = ?")) {
+                "SELECT password_hash, birth_place FROM users WHERE username = ?")) {
             statement.setString(1, username);
             try (ResultSet result = statement.executeQuery()) {
                 assertTrue(result.next());
                 assertEquals(expectedHash, result.getString("password_hash"));
+                assertEquals(expectedPlace, result.getString("birth_place"));
             }
         }
     }
