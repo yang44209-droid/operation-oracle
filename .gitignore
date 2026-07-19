@@ -1,0 +1,15 @@
+@"
+target/
+*.class
+*.log
+
+.vscode/
+.idea/
+*.iml
+
+.env
+application.properties
+
+.DS_Store
+Thumbs.db
+"@ | Set-Content -Encoding utf8 .gitignore
