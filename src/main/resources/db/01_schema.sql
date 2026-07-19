@@ -1,9 +1,3 @@
-CREATE DATABASE IF NOT EXISTS operation_oracle
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE operation_oracle;
-
 CREATE TABLE IF NOT EXISTS users (
     user_id BIGINT NOT NULL AUTO_INCREMENT,
     username VARCHAR(50) NOT NULL,

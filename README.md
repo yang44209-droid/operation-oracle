@@ -6,46 +6,80 @@ Operation Oracle is an EE5805 Java Servlet/JSP application packaged as a Maven W
 
 - JDK 21.0.11 to run the build, with Java 11-compatible bytecode (`maven.compiler.release=11`)
 - Maven 3.9.16
-- Apache Tomcat 9 (Servlet API 4.0, `javax.servlet.*`)
-- MySQL 8
+- Apache Tomcat 9.0.52 (Servlet API 4.0, `javax.servlet.*`)
+- MySQL Server and client 8.0.28
 
-## Database setup
+## Database separation
 
-Set these environment variables; never commit real credentials:
+Use two databases with an application account such as `oracle_app@localhost`:
+
+- `operation_oracle_dev` for local Tomcat development
+- `operation_oracle_test` exclusively for integration tests
+
+The application reads development settings from:
 
 ```text
-ORACLE_DB_URL=jdbc:mysql://localhost:3306/operation_oracle?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+ORACLE_DB_URL=jdbc:mysql://localhost:3306/operation_oracle_dev?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
 ORACLE_DB_USER=oracle_app
-ORACLE_DB_PASSWORD=your-local-password
+ORACLE_DB_PASSWORD=<local-secret>
 ```
 
-For local-only configuration, copy `src/main/resources/application.properties.example` to
-`src/main/resources/application.properties`. The real file must remain uncommitted.
+MySQL integration tests read only these separate variables and never fall back to the development database:
 
-Create the schema with a MySQL account that is allowed to create databases and tables:
+```text
+ORACLE_TEST_DB_URL=jdbc:mysql://localhost:3306/operation_oracle_test?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+ORACLE_TEST_DB_USER=oracle_app
+ORACLE_TEST_DB_PASSWORD=<local-secret>
+```
+
+Never commit real credentials. For local-only development, an ignored
+`src/main/resources/application.properties` may be copied from
+`application.properties.example`; environment variables take precedence.
+
+## Initialize schema and fortune seed
+
+`01_schema.sql` is database-independent and creates only tables. Select the database explicitly and import schema before seed:
 
 ```powershell
-mysql -u root -p < src/main/resources/db/01_schema.sql
+mysql --user=oracle_app --password --database=operation_oracle_dev --execute="SOURCE src/main/resources/db/01_schema.sql"
+mysql --user=oracle_app --password --database=operation_oracle_dev --execute="SOURCE src/main/resources/db/02_seed_fortunes.sql"
 ```
 
-The application account only needs normal access to the resulting `operation_oracle` schema.
+For the isolated test database, replace `operation_oracle_dev` with `operation_oracle_test`.
+The seed is idempotent and contains all 96 poems from the course appendix.
 
-## Build
+Validate the seed independently:
+
+```powershell
+python tools/validate_fortune_seed.py
+python tools/validate_fortune_seed.py --self-test
+```
+
+## Build and test
 
 ```powershell
 mvn test
 mvn clean package
 ```
 
-Deploy `target/operation-oracle.war` to Tomcat 9.
+Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is explicitly skipped. It refuses every database name except `operation_oracle_test` and refuses the root account.
 
-## Phase 1 capabilities
+## Deploy to Tomcat 9
+
+1. Stop Tomcat.
+2. Remove only the old `webapps/operation-oracle` expanded application directory.
+3. Copy `target/operation-oracle.war` into Tomcat's `webapps` directory.
+4. Start Tomcat with `ORACLE_DB_*` available to its process.
+5. Verify `/operation-oracle/health`, then register and sign in.
+
+## Current capabilities
 
 - Registration with server-side input and IANA time-zone validation
 - PBKDF2-HMAC-SHA256 password hashing
 - Login, logout, 30-minute sessions and session-fixation protection
-- CSRF protection for all authentication POST forms
+- CSRF protection for authentication POST forms
 - Protected dashboard showing the registered birth profile
-- JDBC DAOs using a fresh connection and prepared statements per operation
+- JDBC DAOs using fresh connections and prepared statements
+- All 96 fortune poems available in the database seed
 
-The 96 fortune poems have not yet been integrated into `main`. Mock AI and real Azure integration are not implemented.
+Mock AI, BaZi conversion, deterministic fortune selection, `FortuneServlet`, interpretation pages and real Azure OpenAI integration are not implemented.
