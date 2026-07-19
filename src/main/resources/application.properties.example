@@ -1,0 +1,5 @@
+# Copy this file to application.properties for local development only.
+# Prefer the ORACLE_DB_URL, ORACLE_DB_USER and ORACLE_DB_PASSWORD environment variables.
+db.url=jdbc:mysql://localhost:3306/operation_oracle?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
+db.user=oracle_app
+db.password=replace-with-a-local-password
