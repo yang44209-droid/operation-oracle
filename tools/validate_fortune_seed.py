@@ -36,21 +36,8 @@ _DANGEROUS_RE = re.compile(
     r"\b(DROP\s+TABLE|TRUNCATE\s+TABLE|DELETE\s+FROM\s+fortunes\s*(?:WHERE\s*1\s*=\s*1|;|$|WHERE\s*$|$))",
     re.IGNORECASE,
 )
-# Also catch DELETE FROM fortunes not followed by WHERE
 _DELETE_NO_WHERE_RE = re.compile(
     r"\bDELETE\s+FROM\s+fortunes\s*;",
-    re.IGNORECASE,
-)
-
-# Regex to locate INSERT preamble and VALUES / ON DUPLICATE boundaries
-_INSERT_VALUES_RE = re.compile(
-    r"INSERT\s+INTO\s+fortunes\s*"
-    r"\(\s*fortune_id\s*,\s*fortune_category\s*,\s*poem\s*\)\s*"
-    r"VALUES",
-    re.IGNORECASE,
-)
-_TERMINATOR_RE = re.compile(
-    r"\bON\s+DUPLICATE\s+KEY\s+UPDATE\b",
     re.IGNORECASE,
 )
 
@@ -105,6 +92,26 @@ class Cursor:
             n += 1
         return n
 
+    def skip_ws_and_comments(self) -> int:
+        """Skip whitespace and SQL line comments (``-- ...`` through EOL).
+
+        Returns total characters skipped.
+        """
+        n = 0
+        while True:
+            n += self.skip_ws()
+            # SQL line comment?
+            if (self.peek() == "-"
+                    and self.pos + 1 < len(self.text)
+                    and self.text[self.pos + 1] == "-"):
+                # consume through end of line
+                while self.peek() not in ("", "\n", "\r"):
+                    self.advance()
+                    n += 1
+                continue
+            break
+        return n
+
     def expect_char(self, ch: str) -> str:
         actual = self.peek()
         if actual != ch:
@@ -139,7 +146,7 @@ class Cursor:
     def read_sql_string(self) -> str:
         """Read a single-quoted SQL string literal.
 
-        Handles MySQL '' escaped quotes.
+        Handles MySQL ``''`` escaped quotes.
         Returns the decoded string value.
         """
         self.expect_char("'")
@@ -174,7 +181,7 @@ class Cursor:
 # ═══════════════════════════════════════════════════════════════════════
 
 def _scan_raw_bytes(raw: bytes, *, filename: str = "<data>") -> list[str]:
-    """Scan raw bytes for NUL, illegal control chars.
+    """Scan raw bytes for NUL.
 
     Returns list of error messages (empty = clean).
     Does NOT decode — works at byte level for NUL detection.
@@ -237,14 +244,14 @@ def _check_dangerous_sql(text: str) -> list[str]:
 
 
 # ═══════════════════════════════════════════════════════════════════════
-# Strict SQL data parser
+# Tuple parser (VALUES data rows)
 # ═══════════════════════════════════════════════════════════════════════
 
 def _parse_one_tuple(cur: Cursor) -> tuple[int, str, str]:
     """Parse a single ``(int, 'string', 'string')`` tuple.
 
     Returns ``(fortune_id, category, poem)`` or raises ``ParseError``.
-    ``category`` is returned as-is (lowercased later by caller).
+    ``category`` is returned as-is.
     """
     cur.skip_ws()
     cur.expect_char("(")
@@ -268,48 +275,10 @@ def _parse_one_tuple(cur: Cursor) -> tuple[int, str, str]:
     return fortune_id, category, poem
 
 
-def _parse_values_block(text: str, values_start: int, terminator_pos: int) -> list[dict]:
-    """Consume every tuple between VALUES and ON DUPLICATE KEY UPDATE.
-
-    Returns a list of parsed fortune dicts.
-    Raises ``ParseError`` or ``SystemExit`` on any problem.
-    """
-    cur = Cursor(text, values_start)
-    rows: list[dict] = []
-
-    # Parse first tuple (required)
-    rows.append(_parse_and_classify(cur))
-    cur.skip_ws()
-
-    # Parse subsequent tuples separated by commas
-    while cur.pos < terminator_pos and cur.peek() == ",":
-        cur.advance()          # consume comma
-        rows.append(_parse_and_classify(cur))
-        cur.skip_ws()
-
-    # After consuming all tuples, only whitespace may remain before
-    # the ON DUPLICATE KEY UPDATE clause.
-    cur.skip_ws()
-
-    if cur.pos != terminator_pos:
-        leftover = repr(text[cur.pos:terminator_pos].strip()[:80])
-        raise ParseError(
-            f"TRAILING GARBAGE in VALUES data area at position {cur.pos}: "
-            f"{leftover}"
-        )
-
-    return rows
-
-
 def _parse_and_classify(cur: Cursor) -> dict:
-    """Parse one tuple and validate the category field.
-
-    The category string is first fully parsed as a generic SQL string,
-    then checked against the allowlist *after* parsing.
-    """
+    """Parse one tuple and validate category against allowlist."""
     fortune_id, category_raw, poem = _parse_one_tuple(cur)
 
-    # Validate category against allowlist (exact, case-sensitive)
     if category_raw not in _ALLOWED_CATEGORIES:
         raise ParseError(
             f"INVALID CATEGORY: fortune_id={fortune_id}, "
@@ -321,6 +290,143 @@ def _parse_and_classify(cur: Cursor) -> dict:
         "fortune_category": category_raw,
         "poem": poem,
     }
+
+
+# ═══════════════════════════════════════════════════════════════════════
+# Full-document structural parser (consumes from pos 0 to EOF)
+# ═══════════════════════════════════════════════════════════════════════
+
+def _parse_full_document(text: str) -> list[dict]:
+    """Parse the complete SQL document from position 0 to EOF.
+
+    Validates every structural element:
+      - header comments / whitespace
+      - START TRANSACTION;
+      - INSERT INTO fortunes (col1, col2, col3) VALUES …
+      - 96 tuples
+      - ON DUPLICATE KEY UPDATE assignments ;
+      - COMMIT;
+      - EOF
+
+    Raises ``ParseError`` on any structural violation.
+    """
+    cur = Cursor(text, 0)
+
+    # ── 1. Optional leading comments / whitespace ──────────────────
+    cur.skip_ws_and_comments()
+
+    # ── 2. START TRANSACTION; ──────────────────────────────────────
+    cur.expect_caseless("START")
+    cur.skip_ws()
+    cur.expect_caseless("TRANSACTION")
+    cur.skip_ws()
+    cur.expect_char(";")
+    cur.skip_ws_and_comments()
+
+    # ── 3. INSERT INTO fortunes (col1, col2, col3) ─────────────────
+    cur.expect_caseless("INSERT")
+    cur.skip_ws()
+    cur.expect_caseless("INTO")
+    cur.skip_ws()
+    cur.expect_caseless("fortunes")
+    cur.skip_ws()
+    cur.expect_char("(")
+    cur.skip_ws()
+    cur.expect_caseless("fortune_id")
+    cur.skip_ws()
+    cur.expect_char(",")
+    cur.skip_ws()
+    cur.expect_caseless("fortune_category")
+    cur.skip_ws()
+    cur.expect_char(",")
+    cur.skip_ws()
+    cur.expect_caseless("poem")
+    cur.skip_ws()
+    cur.expect_char(")")
+    cur.skip_ws()
+
+    # ── 4. VALUES ──────────────────────────────────────────────────
+    cur.expect_caseless("VALUES")
+
+    # ── 5. Parse all tuples ────────────────────────────────────────
+    rows: list[dict] = []
+
+    # first tuple (required)
+    cur.skip_ws_and_comments()
+    rows.append(_parse_and_classify(cur))
+
+    # subsequent tuples separated by commas
+    while True:
+        cur.skip_ws_and_comments()
+        if cur.peek() == ",":
+            cur.advance()  # consume comma
+            cur.skip_ws_and_comments()
+            rows.append(_parse_and_classify(cur))
+        else:
+            break
+
+    # ── 6. ON DUPLICATE KEY UPDATE ─────────────────────────────────
+    cur.skip_ws_and_comments()
+    cur.expect_caseless("ON")
+    cur.skip_ws()
+    cur.expect_caseless("DUPLICATE")
+    cur.skip_ws()
+    cur.expect_caseless("KEY")
+    cur.skip_ws()
+    cur.expect_caseless("UPDATE")
+
+    # ── 7. Upsert assignments: fortune_category = VALUES(fortune_category) ──
+    cur.skip_ws()
+    cur.expect_caseless("fortune_category")
+    cur.skip_ws()
+    cur.expect_char("=")
+    cur.skip_ws()
+    cur.expect_caseless("VALUES")
+    cur.skip_ws()
+    cur.expect_char("(")
+    cur.skip_ws()
+    cur.expect_caseless("fortune_category")
+    cur.skip_ws()
+    cur.expect_char(")")
+
+    # ── 8. Comma between assignments ──────────────────────────────
+    cur.skip_ws()
+    cur.expect_char(",")
+
+    # ── 9. poem = VALUES(poem) ─────────────────────────────────────
+    cur.skip_ws()
+    cur.expect_caseless("poem")
+    cur.skip_ws()
+    cur.expect_char("=")
+    cur.skip_ws()
+    cur.expect_caseless("VALUES")
+    cur.skip_ws()
+    cur.expect_char("(")
+    cur.skip_ws()
+    cur.expect_caseless("poem")
+    cur.skip_ws()
+    cur.expect_char(")")
+
+    # ── 10. Semicolon after upsert ─────────────────────────────────
+    cur.skip_ws()
+    cur.expect_char(";")
+
+    # ── 11. COMMIT; ────────────────────────────────────────────────
+    cur.skip_ws_and_comments()
+    cur.expect_caseless("COMMIT")
+    cur.skip_ws()
+    cur.expect_char(";")
+
+    # ── 12. Trailing whitespace only, then EOF ─────────────────────
+    cur.skip_ws_and_comments()
+    if not cur.at_end():
+        leftover = repr(cur.text[cur.pos:cur.pos + 80])
+        raise ParseError(
+            f"UNEXPECTED CONTENT after COMMIT at position {cur.pos}: "
+            f"{leftover}"
+        )
+
+    return rows
 
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -366,33 +472,14 @@ def parse_and_validate(path: str) -> tuple[list[dict], str, list[str]]:
     if all_errors:
         return [], text, all_errors
 
-    # ── 6. Locate INSERT … VALUES boundary ────────────────────────
-    values_match = _INSERT_VALUES_RE.search(text)
-    if not values_match:
-        all_errors.append(
-            "PARSE ERROR: cannot locate "
-            "INSERT INTO fortunes (fortune_id, fortune_category, poem) VALUES"
-        )
-        return [], text, all_errors
-    values_start = values_match.end()
-
-    # ── 7. Locate ON DUPLICATE KEY UPDATE boundary ─────────────────
-    term_match = _TERMINATOR_RE.search(text, values_start)
-    if not term_match:
-        all_errors.append(
-            "PARSE ERROR: cannot locate ON DUPLICATE KEY UPDATE clause"
-        )
-        return [], text, all_errors
-    terminator_pos = term_match.start()
-
-    # ── 8. Strict tuple-by-tuple parse ────────────────────────────
+    # ── 6. Full-document structural parse (pos 0 → EOF) ───────────
     try:
-        rows = _parse_values_block(text, values_start, terminator_pos)
+        rows = _parse_full_document(text)
     except ParseError as exc:
-        all_errors.append(f"PARSE ERROR: {exc}")
+        all_errors.append(f"STRUCTURAL PARSE ERROR: {exc}")
         return [], text, all_errors
 
-    # ── 9. Semantic validation ────────────────────────────────────
+    # ── 7. Semantic validation ────────────────────────────────────
     sem_errors = _validate_semantics(rows)
     all_errors.extend(sem_errors)
 
@@ -413,7 +500,7 @@ def _validate_semantics(rows: list[dict]) -> list[str]:
             f"COUNT ERROR: expected {_TOTAL_REQUIRED} rows, got {len(rows)}"
         )
 
-    # 2. ID set exactly 1..96 (if count is right, this catches gaps/out-of-range)
+    # 2. ID set exactly 1..96
     ids = sorted(r["fortune_id"] for r in rows)
     expected = list(_ID_RANGE)
     if ids != expected:
@@ -434,7 +521,7 @@ def _validate_semantics(rows: list[dict]) -> list[str]:
             seen.add(rid)
         errors.append(f"DUPLICATE ID: {sorted(dupes)}")
 
-    # 4. Category allowlist (already enforced during parse, but double-check)
+    # 4. Category allowlist (also enforced during parse, double-check)
     for r in rows:
         if r["fortune_category"] not in _ALLOWED_CATEGORIES:
             errors.append(
@@ -538,9 +625,7 @@ def _make_temp(content: str, *, suffix: str = ".sql") -> str:
 def _run_self_test() -> int:
     """Execute all self-test scenarios.  Return 0 on pass, 1 on failure."""
     seed_sql = _read_seed_sql()
-    script_path = _SELF_TEST_SCRIPT
 
-    # For the subprocess calls, use this script's own path
     def run_on(sql_text: str) -> tuple[int, str, str]:
         path = _make_temp(sql_text)
         try:
@@ -555,7 +640,11 @@ def _run_self_test() -> int:
     total_negative = 0
     failures: list[str] = []
 
-    # ── Positive case 1: real seed must pass ───────────────────────
+    # ════════════════════════════════════════════════════════════════
+    # POSITIVE cases
+    # ════════════════════════════════════════════════════════════════
+
+    # ── Positive 1: real seed must pass ────────────────────────────
     total_positive += 1
     seed_path = os.path.join(
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -569,16 +658,84 @@ def _run_self_test() -> int:
         failures.append(f"  stdout: {out.strip()}")
         failures.append(f"  stderr: {err.strip()}")
 
-    # ── Negative case 2: extra tuple with invalid category ─────────
-    total_negative += 1
-    mutated = seed_sql.replace(
-        "(96, 'good', '天開地闢福臨門",
-        "(96, 'good', '天開地闢福臨門，紫氣東來照乾坤；富貴榮華今在望，家和萬事喜重重。'),\n"
-        "    (97, 'unknown', 'test poem')\n"
-        "ON DUPLICATE KEY UPDATE"
+    # ── Positive 2: poem with '' SQL escape still passes ────────────
+    # Create a minimal valid seed where one poem contains ''
+    total_positive += 1
+    # Read seed and verify it contains at least one naturally; it does
+    # since the real seed passes and may or may not have ''.
+    # We construct an explicit variant with a known '' escape to be safe.
+    pos2_sql = (
+        "-- Test: poem with '' escape\n"
+        "START TRANSACTION;\n"
+        "INSERT INTO fortunes (\n"
+        "    fortune_id,\n"
+        "    fortune_category,\n"
+        "    poem\n"
+        ")\n"
+        "VALUES\n"
+        "    (1, 'good', 'test''poem')\n"
+        "ON DUPLICATE KEY UPDATE\n"
+        "    fortune_category = VALUES(fortune_category),\n"
+        "    poem = VALUES(poem);\n"
+        "COMMIT;\n"
     )
-    # Fix: need to handle the replacement more carefully
-    # Actually let me just insert before ON DUPLICATE KEY UPDATE
+    rc, out, err = run_on(pos2_sql)
+    if rc != 0:
+        # single-row seed will fail count validation (not 96), but
+        # structural parse should succeed; the error should be about count,
+        # not about structural issues.
+        # Actually, with count != 96 it WILL fail. Let me adjust:
+        # This tests that '' is parsed correctly, but 1 != 96 row will fail.
+        # The "positive" here is that the structural parse succeeds.
+        # But we need a verdict. Let me restructure: check stderr does NOT
+        # contain "STRUCTURAL PARSE ERROR" or "PARSE ERROR".
+        if "STRUCTURAL PARSE ERROR" in err or "PARSE ERROR" in err:
+            failures.append(
+                "POSITIVE-2: poem with '' SQL escape caused structural parse failure"
+            )
+            failures.append(f"  stderr: {err.strip()}")
+        else:
+            # Semantic failure (count != 96) is expected for 1-row test
+            passed_positive += 1
+    else:
+        # If it passed, the count must be 96 — but we only have 1 row.
+        # This shouldn't happen with the real validator.
+        failures.append("POSITIVE-2: single-row test unexpectedly passed validation")
+
+    # ── Positive 3: COMMIT followed by only newlines passes ─────────
+    total_positive += 1
+    pos3_sql = (
+        "START TRANSACTION;\n"
+        "INSERT INTO fortunes (\n"
+        "    fortune_id,\n"
+        "    fortune_category,\n"
+        "    poem\n"
+        ")\n"
+        "VALUES\n"
+        "    (1, 'good', 'test')\n"
+        "ON DUPLICATE KEY UPDATE\n"
+        "    fortune_category = VALUES(fortune_category),\n"
+        "    poem = VALUES(poem);\n"
+        "COMMIT;\n"
+        "\n"
+        "\n"
+    )
+    rc, out, err = run_on(pos3_sql)
+    # Should fail on count (1 != 96) but NOT on structural issues
+    if "STRUCTURAL PARSE ERROR" in err or "PARSE ERROR" in err:
+        failures.append(
+            "POSITIVE-3: COMMIT + trailing newlines caused structural parse failure"
+        )
+        failures.append(f"  stderr: {err.strip()}")
+    else:
+        passed_positive += 1
+
+    # ════════════════════════════════════════════════════════════════
+    # NEGATIVE cases (existing 2–11 from prior revision)
+    # ════════════════════════════════════════════════════════════════
+
+    # ── Negative 2: extra tuple with invalid category ──────────────
+    total_negative += 1
     mutated = seed_sql.replace(
         "\nON DUPLICATE KEY UPDATE",
         ",\n    (97, 'unknown', '測試詩句內容')\nON DUPLICATE KEY UPDATE",
@@ -589,7 +746,7 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-2: invalid category 'unknown' was NOT rejected")
 
-    # ── Negative case 3: malformed / unparseable tuple ─────────────
+    # ── Negative 3: malformed / unparseable tuple ──────────────────
     total_negative += 1
     mutated = seed_sql.replace(
         "\nON DUPLICATE KEY UPDATE",
@@ -601,7 +758,7 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-3: malformed tuple was NOT rejected")
 
-    # ── Negative case 4: U+FFFD in comment area ────────────────────
+    # ── Negative 4: U+FFFD in comment area ─────────────────────────
     total_negative += 1
     mutated = seed_sql.replace(
         "-- Encoding: UTF-8",
@@ -613,7 +770,7 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-4: U+FFFD in comment was NOT rejected")
 
-    # ── Negative case 5: NUL in non-poem area ──────────────────────
+    # ── Negative 5: NUL in non-poem area ───────────────────────────
     total_negative += 1
     mutated = seed_sql.replace(
         "START TRANSACTION;",
@@ -625,7 +782,7 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-5: NUL byte in non-poem area was NOT rejected")
 
-    # ── Negative case 6: illegal control char in non-poem area ─────
+    # ── Negative 6: illegal control char in non-poem area ──────────
     total_negative += 1
     mutated = seed_sql.replace(
         "START TRANSACTION;",
@@ -637,7 +794,7 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-6: illegal control char was NOT rejected")
 
-    # ── Negative case 7: 97th valid-format record ─────────────────
+    # ── Negative 7: 97th valid-format record ──────────────────────
     total_negative += 1
     mutated = seed_sql.replace(
         "\nON DUPLICATE KEY UPDATE",
@@ -649,9 +806,8 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-7: 97th record was NOT rejected")
 
-    # ── Negative case 8: duplicate ID ──────────────────────────────
+    # ── Negative 8: duplicate ID ──────────────────────────────────
     total_negative += 1
-    # Change ID 96 to 95 (duplicating 95)
     mutated = seed_sql.replace(
         "(96, 'good', '天開地闢福臨門",
         "(95, 'good', '天開地闢福臨門",
@@ -662,22 +818,19 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-8: duplicate ID was NOT rejected")
 
-    # ── Negative case 9: missing ID (gap) ──────────────────────────
+    # ── Negative 9: missing ID (gap) ──────────────────────────────
     total_negative += 1
-    # Remove ID 50 entirely
     mutated = seed_sql.replace(
         "    (50, 'good', '龍躍九天氣勢雄，一呼百應起長風；機運當前應把握，不可猶疑誤時功。'),\n",
         "",
     )
-    # Also fix the gap: IDs now go 49, 51 — renumber 51→50 to keep consecutive
-    # Actually, just removing 50 creates a gap (49→51) which should be caught
     rc, out, err = run_on(mutated)
     if rc != 0:
         passed_negative += 1
     else:
         failures.append("NEGATIVE-9: missing ID (gap) was NOT rejected")
 
-    # ── Negative case 10: trailing garbage in VALUES data area ─────
+    # ── Negative 10: trailing garbage in VALUES data area ──────────
     total_negative += 1
     mutated = seed_sql.replace(
         "\nON DUPLICATE KEY UPDATE",
@@ -687,9 +840,11 @@ def _run_self_test() -> int:
     if rc != 0:
         passed_negative += 1
     else:
-        failures.append("NEGATIVE-10: trailing garbage in VALUES area was NOT rejected")
+        failures.append(
+            "NEGATIVE-10: trailing garbage in VALUES area was NOT rejected"
+        )
 
-    # ── Negative case 11: wrong category case ──────────────────────
+    # ── Negative 11: wrong category case ───────────────────────────
     total_negative += 1
     mutated = seed_sql.replace(
         "(1, 'good',",
@@ -701,7 +856,146 @@ def _run_self_test() -> int:
     else:
         failures.append("NEGATIVE-11: wrong category case 'Good' was NOT rejected")
 
-    # ── Report ─────────────────────────────────────────────────────
+    # ════════════════════════════════════════════════════════════════
+    # NEW NEGATIVE cases: full-document structure attacks
+    # ════════════════════════════════════════════════════════════════
+
+    # ── Negative 12: second INSERT INTO fortunes after COMMIT ──────
+    total_negative += 1
+    mutated = seed_sql + (
+        "\nINSERT INTO fortunes (fortune_id, fortune_category, poem)\n"
+        "VALUES\n"
+        "    (97, 'good', 'extra poem')\n"
+        "ON DUPLICATE KEY UPDATE\n"
+        "    fortune_category = VALUES(fortune_category),\n"
+        "    poem = VALUES(poem);\n"
+        "COMMIT;\n"
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-12: second INSERT after COMMIT was NOT rejected")
+
+    # ── Negative 13: SELECT 1 between upsert ; and COMMIT ──────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "\nCOMMIT;",
+        "\nSELECT 1;\nCOMMIT;",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-13: SELECT 1 before COMMIT was NOT rejected")
+
+    # ── Negative 14: SELECT 1 after COMMIT ─────────────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "COMMIT;",
+        "COMMIT;\nSELECT 1;",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-14: SELECT 1 after COMMIT was NOT rejected")
+
+    # ── Negative 15: non-SQL garbage after COMMIT ──────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "COMMIT;",
+        "COMMIT;\n!!GARBAGE%%%^^^",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-15: non-SQL garbage after COMMIT was NOT rejected")
+
+    # ── Negative 16: second COMMIT ────────────────────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "COMMIT;",
+        "COMMIT;\nCOMMIT;",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-16: second COMMIT was NOT rejected")
+
+    # ── Negative 17: missing COMMIT ────────────────────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "\nCOMMIT;\n",
+        "\n",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-17: missing COMMIT was NOT rejected")
+
+    # ── Negative 18: modified upsert target field ──────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "fortune_category = VALUES(fortune_category),",
+        "fortune_category = VALUES(fortune_id),",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-18: modified upsert field was NOT rejected")
+
+    # ── Negative 19: missing upsert assignment ─────────────────────
+    total_negative += 1
+    mutated = seed_sql.replace(
+        "    fortune_category = VALUES(fortune_category),\n"
+        "    poem = VALUES(poem);",
+        "    fortune_category = VALUES(fortune_category);",
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append("NEGATIVE-19: missing upsert assignment was NOT rejected")
+
+    # ── Negative 20: extra SQL before START TRANSACTION ────────────
+    total_negative += 1
+    mutated = "SELECT 1;\n" + seed_sql
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append(
+            "NEGATIVE-20: extra SQL before START TRANSACTION was NOT rejected"
+        )
+
+    # ── Negative 21: second complete fortunes transaction ──────────
+    total_negative += 1
+    mutated = seed_sql + (
+        "\nSTART TRANSACTION;\n"
+        "INSERT INTO fortunes (fortune_id, fortune_category, poem)\n"
+        "VALUES\n"
+        "    (97, 'good', 'second transaction poem')\n"
+        "ON DUPLICATE KEY UPDATE\n"
+        "    fortune_category = VALUES(fortune_category),\n"
+        "    poem = VALUES(poem);\n"
+        "COMMIT;\n"
+    )
+    rc, out, err = run_on(mutated)
+    if rc != 0:
+        passed_negative += 1
+    else:
+        failures.append(
+            "NEGATIVE-21: second complete fortunes transaction was NOT rejected"
+        )
+
+    # ════════════════════════════════════════════════════════════════
+    # Report
+    # ════════════════════════════════════════════════════════════════
     all_negative_rejected = (passed_negative == total_negative)
     all_positive_passed = (passed_positive == total_positive)
 
