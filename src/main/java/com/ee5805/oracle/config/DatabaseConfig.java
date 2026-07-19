@@ -9,16 +9,26 @@ import java.util.Properties;
 
 public final class DatabaseConfig {
     private static final String LOCAL_PROPERTIES = "application.properties";
+    private static final String MYSQL_DRIVER = "com.mysql.cj.jdbc.Driver";
 
     private DatabaseConfig() {
     }
 
     public static Connection getConnection() throws SQLException {
+        ensureDriverLoaded();
         Properties local = loadLocalProperties();
         String url = requiredSetting("ORACLE_DB_URL", "db.url", local);
         String user = requiredSetting("ORACLE_DB_USER", "db.user", local);
         String password = requiredSetting("ORACLE_DB_PASSWORD", "db.password", local);
         return DriverManager.getConnection(url, user, password);
+    }
+
+    private static void ensureDriverLoaded() throws SQLException {
+        try {
+            Class.forName(MYSQL_DRIVER);
+        } catch (ClassNotFoundException exception) {
+            throw new SQLException("MySQL JDBC driver is unavailable.", "08001", exception);
+        }
     }
 
     private static String requiredSetting(String environmentName, String propertyName, Properties local) {
