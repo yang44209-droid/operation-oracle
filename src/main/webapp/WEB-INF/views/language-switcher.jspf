@@ -1,6 +1,6 @@
-<nav class="language-switcher">
+<nav class="language-switcher" aria-label="${ui['switch.label']}">
 <span><c:out value="${ui['switch.label']}"/>:</span>
-<a href="${pageContext.request.contextPath}/language?language=zh-CN&amp;return=${pageContext.request.servletPath}" lang="zh-CN">简体中文</a>
-<a href="${pageContext.request.contextPath}/language?language=en&amp;return=${pageContext.request.servletPath}" lang="en">English</a>
-<a href="${pageContext.request.contextPath}/language?language=ja&amp;return=${pageContext.request.servletPath}" lang="ja">日本語</a>
+<a href="${pageContext.request.contextPath}/language?language=zh-CN&amp;return=${languageReturnPath}" lang="zh-CN" <c:if test="${ui.languageCode == 'zh-CN'}">class="current-language" aria-current="true"</c:if>><c:out value="${ui['language.zh-CN']}"/></a>
+<a href="${pageContext.request.contextPath}/language?language=en&amp;return=${languageReturnPath}" lang="en" <c:if test="${ui.languageCode == 'en'}">class="current-language" aria-current="true"</c:if>><c:out value="${ui['language.en']}"/></a>
+<a href="${pageContext.request.contextPath}/language?language=ja&amp;return=${languageReturnPath}" lang="ja" <c:if test="${ui.languageCode == 'ja'}">class="current-language" aria-current="true"</c:if>><c:out value="${ui['language.ja']}"/></a>
 </nav>

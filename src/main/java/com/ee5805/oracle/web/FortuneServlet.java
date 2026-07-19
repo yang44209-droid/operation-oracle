@@ -67,14 +67,11 @@ public final class FortuneServlet extends HttpServlet {
         ResponseLanguage language;
         try {
             interests = parseInterests(request.getParameterValues("interests"));
-            language = parseLanguage(request.getParameter("language"));
-            request.getSession(true).setAttribute(UiLanguageFilter.SESSION_ATTRIBUTE, language);
-            request.setAttribute("ui", UiMessages.forLanguage(language));
+            language = UiLanguageFilter.currentLanguage(request);
         } catch (IllegalArgumentException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("formError", exception.getMessage());
             request.setAttribute("selectedInterests", safeSelections(request.getParameterValues("interests")));
-            request.setAttribute("selectedLanguage", request.getParameter("language"));
             showForm(request, response, user);
             return;
         }
@@ -92,7 +89,6 @@ public final class FortuneServlet extends HttpServlet {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("formError", "The fortune could not be generated from the saved profile.");
             request.setAttribute("selectedInterests", interests);
-            request.setAttribute("selectedLanguage", language.getCode());
             showForm(request, response, user);
         }
     }
@@ -124,13 +120,7 @@ public final class FortuneServlet extends HttpServlet {
         if (request.getAttribute("selectedInterests") == null) {
             request.setAttribute("selectedInterests", Collections.emptySet());
         }
-        if (request.getAttribute("selectedLanguage") == null) {
-            Object saved = request.getSession(false).getAttribute(UiLanguageFilter.SESSION_ATTRIBUTE);
-            ResponseLanguage language = saved instanceof ResponseLanguage ? (ResponseLanguage) saved : ResponseLanguage.ZH_CN;
-            request.setAttribute("selectedLanguage", language.getCode());
-        }
         request.setAttribute("interestOptions", Interest.values());
-        request.setAttribute("languageOptions", ResponseLanguage.values());
         ViewSupport.exposeCsrfToken(request);
         request.getRequestDispatcher(FORM_VIEW).forward(request, response);
     }
@@ -145,13 +135,6 @@ public final class FortuneServlet extends HttpServlet {
             parsed.add(match);
         }
         return parsed;
-    }
-
-    static ResponseLanguage parseLanguage(String value) {
-        for (ResponseLanguage language : ResponseLanguage.values()) {
-            if (language.getCode().equals(value)) return language;
-        }
-        throw new IllegalArgumentException("Select a valid response language.");
     }
 
     private static Set<String> safeSelections(String[] values) {

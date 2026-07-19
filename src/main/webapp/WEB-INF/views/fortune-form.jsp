@@ -9,7 +9,5 @@
 <form method="post" action="${pageContext.request.contextPath}/fortune"><input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>">
 <fieldset><legend><c:out value="${ui['fortune.interests']}"/></legend><div class="options"><c:forEach var="option" items="${interestOptions}">
 <label class="choice"><input type="checkbox" name="interests" value="${option.code}" <c:if test="${selectedInterests.contains(option.code)}">checked</c:if>><c:out value="${ui.getInterestLabel(option.code)}"/></label></c:forEach></div></fieldset>
-<label for="language"><c:out value="${ui['fortune.language']}"/><select id="language" name="language" required><option value=""><c:out value="${ui['fortune.chooseLanguage']}"/></option>
-<option value="zh-CN" ${selectedLanguage == 'zh-CN' ? 'selected' : ''}>简体中文</option><option value="en" ${selectedLanguage == 'en' ? 'selected' : ''}>English</option><option value="ja" ${selectedLanguage == 'ja' ? 'selected' : ''}>日本語</option>
-</select></label><button type="submit"><c:out value="${ui['fortune.submit']}"/></button></form><p><a class="button secondary" href="${pageContext.request.contextPath}/dashboard"><c:out value="${ui['fortune.back']}"/></a></p>
+<button type="submit"><c:out value="${ui['fortune.submit']}"/></button></form><p><a class="button secondary" href="${pageContext.request.contextPath}/dashboard"><c:out value="${ui['fortune.back']}"/></a></p>
 </main></body></html>

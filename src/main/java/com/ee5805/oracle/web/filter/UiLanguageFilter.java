@@ -2,6 +2,7 @@ package com.ee5805.oracle.web.filter;
 
 import com.ee5805.oracle.model.ResponseLanguage;
 import com.ee5805.oracle.web.UiMessages;
+import com.ee5805.oracle.web.LanguageServlet;
 import java.io.IOException;
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
@@ -16,10 +17,19 @@ public final class UiLanguageFilter implements Filter {
     @Override public void doFilter(ServletRequest request, ServletResponse response, FilterChain chain)
             throws IOException, ServletException {
         HttpServletRequest http = (HttpServletRequest) request;
-        HttpSession session = http.getSession(false);
-        Object saved = session == null ? null : session.getAttribute(SESSION_ATTRIBUTE);
-        ResponseLanguage language = saved instanceof ResponseLanguage ? (ResponseLanguage) saved : ResponseLanguage.ZH_CN;
+        ResponseLanguage language = currentLanguage(http);
         request.setAttribute("ui", UiMessages.forLanguage(language));
+        request.setAttribute("languageReturnPath", currentPage(http.getServletPath()));
         chain.doFilter(request, response);
+    }
+
+    public static ResponseLanguage currentLanguage(HttpServletRequest request) {
+        HttpSession session = request.getSession(false);
+        Object saved = session == null ? null : session.getAttribute(SESSION_ATTRIBUTE);
+        return saved instanceof ResponseLanguage ? (ResponseLanguage) saved : ResponseLanguage.ZH_CN;
+    }
+
+    private static String currentPage(String servletPath) {
+        return LanguageServlet.isSafeReturn(servletPath) ? servletPath : "/";
     }
 }

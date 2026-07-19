@@ -23,4 +23,5 @@ fieldset { border: 1px solid #d1d5db; border-radius: .4rem; padding: 1rem; }
 .poem { white-space: pre-line; line-height: 1.7; }
 .language-switcher { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem .8rem; margin-bottom: 1.25rem; font-size: .9rem; }
 .language-switcher a { color: #4338ca; }
+.language-switcher .current-language { color: #111827; font-weight: 700; text-decoration: none; }
 @media (max-width: 32rem) { main { padding: 1.25rem; } dl { grid-template-columns: 1fr; } }

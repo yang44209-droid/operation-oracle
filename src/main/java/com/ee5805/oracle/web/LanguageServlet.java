@@ -8,6 +8,7 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 
 @WebServlet("/language")
 public final class LanguageServlet extends HttpServlet {
@@ -16,13 +17,18 @@ public final class LanguageServlet extends HttpServlet {
         ResponseLanguage language;
         try { language = strictLanguage(request.getParameter("language")); }
         catch (IllegalArgumentException exception) { response.sendError(HttpServletResponse.SC_BAD_REQUEST); return; }
-        request.getSession(true).setAttribute(UiLanguageFilter.SESSION_ATTRIBUTE, language);
-        String target = request.getParameter("return");
-        if (!SAFE_RETURNS.contains(target)) target = "/";
+        HttpSession session = request.getSession(false);
+        if (session == null) session = request.getSession(true);
+        session.setAttribute(UiLanguageFilter.SESSION_ATTRIBUTE, language);
+        String target = safeReturn(request.getParameter("return"), session.getAttribute("userId") instanceof Long);
         response.sendRedirect(request.getContextPath() + target);
     }
     static ResponseLanguage strictLanguage(String value) {
         for (ResponseLanguage language : ResponseLanguage.values()) if (language.getCode().equals(value)) return language;
         throw new IllegalArgumentException("Unsupported UI language");
+    }
+    public static boolean isSafeReturn(String value) { return SAFE_RETURNS.contains(value); }
+    static String safeReturn(String value, boolean authenticated) {
+        return isSafeReturn(value) ? value : authenticated ? "/dashboard" : "/";
     }
 }

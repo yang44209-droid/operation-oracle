@@ -20,8 +20,9 @@ class BrowserUxContractTest {
 
     @Test void renderedFormContractsUseCorrectNamesValuesAndLabels() throws Exception {
         String fortune = read("src/main/webapp/WEB-INF/views/fortune-form.jsp");
-        assertTrue(fortune.contains("<select id=\"language\" name=\"language\" required>"));
-        assertTrue(fortune.contains("简体中文")); assertTrue(fortune.contains("English")); assertTrue(fortune.contains("日本語"));
+        assertFalse(fortune.contains("name=\"language\""));
+        assertTrue(fortune.contains("name=\"interests\""));
+        assertTrue(fortune.contains("name=\"csrfToken\""));
         String register = read("src/main/webapp/WEB-INF/views/register.jsp");
         assertTrue(register.contains("items=\"${remainingTimeZones}\""));
         assertFalse(register.contains("['Asia/Hong_Kong'"));
