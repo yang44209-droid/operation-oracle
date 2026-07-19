@@ -1,0 +1,6 @@
+<nav class="language-switcher">
+<span><c:out value="${ui['switch.label']}"/>:</span>
+<a href="${pageContext.request.contextPath}/language?language=zh-CN&amp;return=${pageContext.request.servletPath}" lang="zh-CN">简体中文</a>
+<a href="${pageContext.request.contextPath}/language?language=en&amp;return=${pageContext.request.servletPath}" lang="en">English</a>
+<a href="${pageContext.request.contextPath}/language?language=ja&amp;return=${pageContext.request.servletPath}" lang="ja">日本語</a>
+</nav>

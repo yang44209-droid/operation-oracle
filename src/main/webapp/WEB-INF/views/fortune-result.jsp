@@ -2,7 +2,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <!DOCTYPE html><html lang="<c:out value='${view.messages.htmlLang}'/>"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title><c:out value="${view.messages.pageTitle}"/></title><link rel="stylesheet" href="${pageContext.request.contextPath}/assets/app.css"></head>
-<body><main><h1><c:out value="${view.messages.heading}"/></h1><p class="notice"><c:out value="${view.messages.notice}"/></p>
+<body><main><%@ include file="language-switcher.jspf" %><h1><c:out value="${view.messages.heading}"/></h1><p class="notice"><c:out value="${view.messages.notice}"/></p>
 <section class="card"><h2><c:out value="${view.messages.baziTitle}"/></h2><dl>
 <dt><c:out value="${view.messages.beijingTimeLabel}"/></dt><dd><c:out value="${view.beijingTime}"/></dd>
 <dt><c:out value="${view.messages.zoneLabel}"/></dt><dd><c:out value="${view.zoneDisplay}"/></dd>

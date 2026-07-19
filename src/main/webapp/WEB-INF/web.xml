@@ -6,6 +6,8 @@
     <display-name>Operation Oracle</display-name>
     <filter><filter-name>characterEncodingFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.CharacterEncodingFilter</filter-class></filter>
     <filter-mapping><filter-name>characterEncodingFilter</filter-name><url-pattern>/*</url-pattern></filter-mapping>
+    <filter><filter-name>uiLanguageFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.UiLanguageFilter</filter-class></filter>
+    <filter-mapping><filter-name>uiLanguageFilter</filter-name><url-pattern>/*</url-pattern></filter-mapping>
     <filter><filter-name>csrfFilter</filter-name><filter-class>com.ee5805.oracle.web.filter.CsrfFilter</filter-class></filter>
     <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/register</url-pattern></filter-mapping>
     <filter-mapping><filter-name>csrfFilter</filter-name><url-pattern>/login</url-pattern></filter-mapping>

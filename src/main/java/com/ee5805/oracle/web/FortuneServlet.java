@@ -14,6 +14,7 @@ import com.ee5805.oracle.model.ResponseLanguage;
 import com.ee5805.oracle.model.User;
 import com.ee5805.oracle.service.FortuneNumberCalculator;
 import com.ee5805.oracle.service.MockAiService;
+import com.ee5805.oracle.web.filter.UiLanguageFilter;
 import java.io.IOException;
 import java.sql.SQLException;
 import java.time.Clock;
@@ -67,6 +68,8 @@ public final class FortuneServlet extends HttpServlet {
         try {
             interests = parseInterests(request.getParameterValues("interests"));
             language = parseLanguage(request.getParameter("language"));
+            request.getSession(true).setAttribute(UiLanguageFilter.SESSION_ATTRIBUTE, language);
+            request.setAttribute("ui", UiMessages.forLanguage(language));
         } catch (IllegalArgumentException exception) {
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);
             request.setAttribute("formError", exception.getMessage());
@@ -122,7 +125,9 @@ public final class FortuneServlet extends HttpServlet {
             request.setAttribute("selectedInterests", Collections.emptySet());
         }
         if (request.getAttribute("selectedLanguage") == null) {
-            request.setAttribute("selectedLanguage", ResponseLanguage.ZH_CN.getCode());
+            Object saved = request.getSession(false).getAttribute(UiLanguageFilter.SESSION_ATTRIBUTE);
+            ResponseLanguage language = saved instanceof ResponseLanguage ? (ResponseLanguage) saved : ResponseLanguage.ZH_CN;
+            request.setAttribute("selectedLanguage", language.getCode());
         }
         request.setAttribute("interestOptions", Interest.values());
         request.setAttribute("languageOptions", ResponseLanguage.values());

@@ -92,6 +92,8 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 - CSRF-protected mock BaZi and multilingual mock interpretation pages
 - Fully localized Simplified Chinese, English and Japanese fortune result views,
   including static labels, formatted Beijing Time, categories, interests and interpretations
+- Session-scoped global interface language switching across public pages, authentication,
+  Dashboard, Fortune forms and results; the selected interpretation language updates the same preference
 - Fortune reading snapshot persistence in the existing `fortune_readings` schema
 
 The current BaZi and interpretation services are deliberately mock implementations
