@@ -24,12 +24,17 @@ class MockFortuneInterpretationTest {
     @Test void levelsProduceDistinctNonAbsoluteLanguage() {
         Set<String> summaries = new HashSet<>();
         for (Fortune.Level level : Fortune.Level.values()) summaries.add(service.interpretFortune(
-                bazi, new Fortune(1, level, "A changing path"), Collections.emptySet(), ResponseLanguage.EN).getSummary());
+                bazi, new Fortune(1, level, "A changing path"), EnumSet.of(Interest.HEALTH), ResponseLanguage.EN).getSummary());
         assertEquals(3, summaries.size());
         summaries.forEach(text -> { assertFalse(text.contains("guarantee")); assertFalse(text.contains("certain")); });
     }
-    @Test void disclaimerAlwaysExistsEvenWithNoInterests() {
+    @Test void disclaimerAlwaysExistsForEveryLevel() {
         for (Fortune.Level level : Fortune.Level.values()) assertFalse(service.interpretFortune(
-                bazi, new Fortune(1, level, "Text"), Collections.emptySet(), ResponseLanguage.ZH_CN).getDisclaimer().isEmpty());
+                bazi, new Fortune(1, level, "Text"), EnumSet.of(Interest.ROMANCE), ResponseLanguage.ZH_CN).getDisclaimer().isEmpty());
+    }
+
+    @Test void rejectsEmptyInterestSelection() {
+        assertThrows(IllegalArgumentException.class, () -> service.interpretFortune(
+                bazi, new Fortune(1, Fortune.Level.MEDIUM, "Text"), Collections.emptySet(), ResponseLanguage.EN));
     }
 }

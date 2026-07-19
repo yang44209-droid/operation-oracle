@@ -14,7 +14,9 @@ public final class FortuneInterpretation {
     public FortuneInterpretation(String summary, Map<Interest, String> interpretations,
                                  String practicalAdvice, String disclaimer, ResponseLanguage language) {
         this.summary = required(summary, "Summary");
-        if (interpretations == null) throw new IllegalArgumentException("Interpretations are required");
+        if (interpretations == null || interpretations.isEmpty()) {
+            throw new IllegalArgumentException("At least one interest interpretation is required");
+        }
         EnumMap<Interest, String> copy = new EnumMap<>(Interest.class);
         interpretations.forEach((key, value) -> copy.put(key, required(value, "Interest interpretation")));
         this.interestInterpretations = Collections.unmodifiableMap(copy);

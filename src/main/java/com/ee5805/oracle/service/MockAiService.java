@@ -8,6 +8,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.ZonedDateTime;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.Set;
 
 public final class MockAiService implements AiService {
@@ -37,7 +38,10 @@ public final class MockAiService implements AiService {
     @Override public FortuneInterpretation interpretFortune(BaziResult bazi, Fortune fortune,
                                                              Set<Interest> interests, ResponseLanguage language) {
         if (bazi == null || fortune == null || language == null) throw new IllegalArgumentException("Bazi, fortune and language are required");
-        Set<Interest> selected = interests == null ? Collections.emptySet() : interests;
+        if (interests == null || interests.isEmpty()) {
+            throw new IllegalArgumentException("At least one interest is required");
+        }
+        Set<Interest> selected = Collections.unmodifiableSet(EnumSet.copyOf(interests));
         EnumMap<Interest, String> details = new EnumMap<>(Interest.class);
         for (Interest interest : selected) details.put(interest, interestText(language, interest, fortune.getLevel()));
         String marker = bazi.getDayPillar() + "·" + fortune.getText();

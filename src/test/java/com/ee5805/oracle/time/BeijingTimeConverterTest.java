@@ -28,6 +28,14 @@ class BeijingTimeConverterTest {
     @Test void rejectsInvalidZoneAtConstruction() {
         assertThrows(DateTimeException.class, () -> new BirthProfile(LocalDate.now(), LocalTime.NOON, "Mars/Olympus"));
     }
+    @Test void rejectsLondonDstGap() {
+        BirthProfile profile = new BirthProfile(LocalDate.of(2024, 3, 31), LocalTime.of(1, 30), "Europe/London");
+        assertThrows(DateTimeException.class, () -> converter.convert(profile));
+    }
+    @Test void rejectsLondonDstOverlap() {
+        BirthProfile profile = new BirthProfile(LocalDate.of(2024, 10, 27), LocalTime.of(1, 30), "Europe/London");
+        assertThrows(DateTimeException.class, () -> converter.convert(profile));
+    }
     private void assertTime(String zone, LocalDate date, LocalTime time, LocalDate expectedDate, LocalTime expectedTime) {
         BeijingBirthTime result = converter.convert(new BirthProfile(date, time, zone));
         assertEquals(expectedDate, result.getDate()); assertEquals(expectedTime, result.getTime());
