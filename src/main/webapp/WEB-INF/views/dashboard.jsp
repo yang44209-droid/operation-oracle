@@ -7,7 +7,7 @@
 <dt>Birth date</dt><dd><c:out value="${user.birthDate}"/></dd>
 <dt>Birth time</dt><dd><c:out value="${user.birthTime}"/></dd>
 <dt>Birth time zone</dt><dd><c:out value="${user.birthZoneId}"/></dd></dl>
-<p class="notice">Fortune features are planned for the next phase and are not implemented yet.</p>
+<p><a class="button" href="${pageContext.request.contextPath}/fortune">Generate Fortune</a></p>
 <form method="post" action="${pageContext.request.contextPath}/logout">
 <input type="hidden" name="csrfToken" value="<c:out value='${csrfToken}'/>"><button type="submit">Sign out</button></form>
 </main></body></html>

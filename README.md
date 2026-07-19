@@ -84,8 +84,17 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 - Immutable fortune-generation command, result and persistence-draft models
 - Stateless application orchestration for mock BaZi, deterministic daily selection,
   catalog lookup, multilingual mock interpretation and persistence handoff
-- Pure catalog and reading-sink ports ready for later JDBC adapters
+- JDBC fortune catalog and reading sink adapters with parameterized SQL and fresh connections
+- Authenticated `/fortune` GET/POST flow with strict interest and language selection
+- CSRF-protected mock BaZi and multilingual mock interpretation pages
+- Fortune reading snapshot persistence in the existing `fortune_readings` schema
 
-The deterministic mock domain and application core are implemented without HTTP or
-database adapters. `FortuneServlet`, interpretation pages and real Azure OpenAI
-integration are not implemented.
+The current BaZi and interpretation services are deliberately mock implementations
+for education and entertainment. Real Azure OpenAI integration, the final visual
+theme, and the presentation deck are not implemented.
+
+Phase 3 automated HTTP smoke passed against the packaged WAR on Tomcat 9: health,
+authentication, CSRF rejection, strict validation, all three response languages,
+deterministic same-day selection, two-session isolation, bounded concurrent requests,
+real reading persistence, and targeted smoke-data cleanup were verified. Browser
+visual inspection remains a separate manual activity.

@@ -9,7 +9,7 @@ import javax.servlet.annotation.WebFilter;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-@WebFilter(urlPatterns = {"/register", "/login", "/logout"})
+@WebFilter(urlPatterns = {"/register", "/login", "/logout", "/fortune"})
 public final class CsrfFilter implements Filter {
     private final CsrfTokenManager tokens = new CsrfTokenManager();
 

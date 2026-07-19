@@ -15,4 +15,10 @@ button, .button { border: 0; background: #4338ca; color: white; cursor: pointer;
 dl { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: .6rem 1rem; }
 dt { font-weight: 700; }
 dd { margin: 0; overflow-wrap: anywhere; }
+.options { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.choice { display: flex; grid-template-columns: auto 1fr; align-items: center; gap: .4rem; font-weight: 500; }
+.choice input { width: auto; }
+fieldset { border: 1px solid #d1d5db; border-radius: .4rem; padding: 1rem; }
+.card { margin: 1rem 0; padding: 1rem; border: 1px solid #e5e7eb; border-radius: .5rem; }
+.poem { white-space: pre-line; line-height: 1.7; }
 @media (max-width: 32rem) { main { padding: 1.25rem; } dl { grid-template-columns: 1fr; } }
