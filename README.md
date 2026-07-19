@@ -81,5 +81,11 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 - Protected dashboard showing the registered birth profile
 - JDBC DAOs using fresh connections and prepared statements
 - All 96 fortune poems available in the database seed
+- Immutable fortune-generation command, result and persistence-draft models
+- Stateless application orchestration for mock BaZi, deterministic daily selection,
+  catalog lookup, multilingual mock interpretation and persistence handoff
+- Pure catalog and reading-sink ports ready for later JDBC adapters
 
-Mock AI, BaZi conversion, deterministic fortune selection, `FortuneServlet`, interpretation pages and real Azure OpenAI integration are not implemented.
+The deterministic mock domain and application core are implemented without HTTP or
+database adapters. `FortuneServlet`, interpretation pages and real Azure OpenAI
+integration are not implemented.
