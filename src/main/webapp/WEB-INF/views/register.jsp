@@ -34,7 +34,7 @@
           <c:out value="${ui['register.username']}"/>
           <input name="username" maxlength="50" required
                  value="<c:out value='${form.username}'/>"
-                 placeholder="<c:out value='${ui['register.username']}'/>" autocomplete="username">
+                 placeholder="${ui['register.username']}" autocomplete="username">
           <c:if test="${not empty errors.username}">
             <span class="error" role="alert"><c:out value="${errors.username}"/></span>
           </c:if>
@@ -44,7 +44,7 @@
         <label>
           <c:out value="${ui['register.password']}"/>
           <input type="password" name="password" minlength="8" required
-                 placeholder="<c:out value='${ui['register.password']}'/>" autocomplete="new-password">
+                 placeholder="${ui['register.password']}" autocomplete="new-password">
           <c:if test="${not empty errors.password}">
             <span class="error" role="alert"><c:out value="${errors.password}"/></span>
           </c:if>
@@ -54,7 +54,7 @@
         <label>
           <c:out value="${ui['register.confirm']}"/>
           <input type="password" name="confirmPassword" minlength="8" required
-                 placeholder="<c:out value='${ui['register.confirm']}'/>" autocomplete="new-password">
+                 placeholder="${ui['register.confirm']}" autocomplete="new-password">
           <c:if test="${not empty errors.confirmPassword}">
             <span class="error" role="alert"><c:out value="${errors.confirmPassword}"/></span>
           </c:if>
@@ -65,7 +65,7 @@
           <c:out value="${ui['register.place']}"/>
           <input name="birthPlace" maxlength="150" required
                  value="<c:out value='${form.birthPlace}'/>"
-                 placeholder="<c:out value='${ui['register.place']}'/>" autocomplete="address-level2">
+                 placeholder="${ui['register.place']}" autocomplete="address-level2">
           <c:if test="${not empty errors.birthPlace}">
             <span class="error" role="alert"><c:out value="${errors.birthPlace}"/></span>
           </c:if>

@@ -44,13 +44,13 @@
         <label>
           <c:out value="${ui['login.username']}"/>
           <input name="username" required value="<c:out value='${username}'/>"
-                 placeholder="<c:out value='${ui['login.username']}'/>" autocomplete="username">
+                 placeholder="${ui['login.username']}" autocomplete="username">
         </label>
 
         <label>
           <c:out value="${ui['login.password']}"/>
           <input type="password" name="password" required
-                 placeholder="<c:out value='${ui['login.password']}'/>" autocomplete="current-password">
+                 placeholder="${ui['login.password']}" autocomplete="current-password">
         </label>
 
         <button type="submit"><c:out value="${ui['login.submit']}"/></button>
