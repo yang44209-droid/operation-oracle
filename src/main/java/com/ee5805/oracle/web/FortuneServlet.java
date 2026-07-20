@@ -13,7 +13,8 @@ import com.ee5805.oracle.model.Interest;
 import com.ee5805.oracle.model.ResponseLanguage;
 import com.ee5805.oracle.model.User;
 import com.ee5805.oracle.service.FortuneNumberCalculator;
-import com.ee5805.oracle.service.MockAiService;
+import com.ee5805.oracle.service.AiServiceFactory;
+import com.ee5805.oracle.service.AzureAiException;
 import com.ee5805.oracle.web.filter.UiLanguageFilter;
 import java.io.IOException;
 import java.sql.SQLException;
@@ -41,7 +42,7 @@ public final class FortuneServlet extends HttpServlet {
     private final FortuneApplicationService service;
 
     public FortuneServlet() {
-        this(new UserDao(), new FortuneApplicationService(new MockAiService(), new FortuneNumberCalculator(),
+        this(new UserDao(), new FortuneApplicationService(AiServiceFactory.fromEnvironment(), new FortuneNumberCalculator(),
                 new JdbcFortuneCatalog(), new JdbcFortuneReadingSink(), Clock.systemDefaultZone()));
     }
 
@@ -84,6 +85,12 @@ public final class FortuneServlet extends HttpServlet {
         } catch (FortunePersistenceException exception) {
             logPersistenceFailure(exception);
             throw new ServletException("Fortune service is unavailable.");
+        } catch (AzureAiException exception) {
+            LOGGER.log(Level.WARNING, "Azure fortune request failed: type={0}", exception.getClass().getSimpleName());
+            response.setStatus(HttpServletResponse.SC_SERVICE_UNAVAILABLE);
+            request.setAttribute("formError", UiMessages.forLanguage(language).get("fortune.azureError"));
+            request.setAttribute("selectedInterests", interests);
+            showForm(request, response, user);
         } catch (IllegalArgumentException | IllegalStateException | FortuneNotFoundException exception) {
             LOGGER.log(Level.WARNING, "Fortune request rejected: type={0}", exception.getClass().getSimpleName());
             response.setStatus(HttpServletResponse.SC_BAD_REQUEST);

@@ -31,7 +31,7 @@ public final class FortuneResultViewModel {
         this.zoneDisplay = time.getZone().getId() + " (UTC" + time.getOffset().getId() + ")";
         this.fortuneHeading = messages.fortuneNumber(result.getFortune().getNumber());
         this.category = messages.category(result.getFortune().getLevel());
-        this.mockStatus = result.isMock() ? messages.mockResult : messages.liveResult;
+        this.mockStatus = providerLabel(language, result.isMock());
         List<InterestView> rows = new ArrayList<>();
         for (Interest interest : result.getInterests()) {
             rows.add(new InterestView(messages.interest(interest),
@@ -46,6 +46,12 @@ public final class FortuneResultViewModel {
         }
         Locale locale = language == ResponseLanguage.JA ? Locale.JAPANESE : Locale.SIMPLIFIED_CHINESE;
         return DateTimeFormatter.ofPattern("uuuu年M月d日 HH:mm", locale);
+    }
+
+    private static String providerLabel(ResponseLanguage language, boolean mock) {
+        if (language == ResponseLanguage.ZH_CN) return mock ? "模拟解读" : "Azure GPT-4o 真实解读";
+        if (language == ResponseLanguage.JA) return mock ? "模擬解釈" : "Azure GPT-4o 解釈";
+        return mock ? "Mock interpretation" : "Azure GPT-4o interpretation";
     }
 
     public GenerateFortuneResult getResult() { return result; }

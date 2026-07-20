@@ -39,6 +39,7 @@ public final class UiMessages extends AbstractMap<String, String> {
     }
 
     private static Map<String, String> zh() { return map(new String[][]{
+        {"fortune.azureError","Azure GPT-4o 暂时不可用，请返回此表单重试。"},
         {"switch.label","界面语言"},{"home.title","Operation Oracle"},{"home.intro","安全注册、登录与模拟签诗体验。"},{"home.register","创建账户"},{"home.login","登录"},{"home.health","健康检查"},
         {"register.title","创建账户"},{"register.username","用户名"},{"register.password","密码"},{"register.confirm","确认密码"},{"register.place","出生地点"},{"register.date","出生日期"},{"register.time","出生时间"},{"register.zone","出生时区"},{"register.submit","注册"},{"register.loginPrompt","已有账户？"},{"register.login","登录"},
         {"login.title","登录"},{"login.username","用户名"},{"login.password","密码"},{"login.submit","登录"},{"login.registerPrompt","还没有账户？"},{"login.register","注册"},
@@ -53,12 +54,13 @@ public final class UiMessages extends AbstractMap<String, String> {
         {"register.title","Create Account"},{"register.username","Username"},{"register.password","Password"},{"register.confirm","Confirm Password"},{"register.place","Birth Place"},{"register.date","Birth Date"},{"register.time","Birth Time"},{"register.zone","Birth Time Zone"},{"register.submit","Register"},{"register.loginPrompt","Already registered?"},{"register.login","Sign In"},
         {"login.title","Sign In"},{"login.username","Username"},{"login.password","Password"},{"login.submit","Sign In"},{"login.registerPrompt","Need an account?"},{"login.register","Register"},
         {"dashboard.title","Dashboard"},{"dashboard.welcome","Welcome"},{"profile.place","Birth Place"},{"profile.date","Birth Date"},{"profile.time","Birth Time"},{"profile.zone","Birth Time Zone"},{"dashboard.generate","Generate Fortune"},{"dashboard.logout","Sign Out"},
-        {"fortune.title","Generate Fortune"},{"fortune.notice","Currently using Mock BaZi and Mock AI interpretation. For education and entertainment only."},{"fortune.profile","Saved Birth Profile"},{"fortune.interests","Interests (select one or more)"},{"fortune.submit","Generate Fortune"},{"fortune.back","Back to Dashboard"},
+        {"fortune.title","Generate Fortune"},{"fortune.notice","The configured AI provider is used for education and entertainment only."},{"fortune.azureError","Azure GPT-4o is temporarily unavailable. Please return to this form and try again."},{"fortune.profile","Saved Birth Profile"},{"fortune.interests","Interests (select one or more)"},{"fortune.submit","Generate Fortune"},{"fortune.back","Back to Dashboard"},
         {"interest.romance","Romance"},{"interest.career","Career"},{"interest.wealth","Wealth"},{"interest.health","Health"},{"interest.family","Family"},
         {"error.title","Request Error"},{"error.heading","We Could Not Complete That Request"},{"error.message","Please return and try again. No sensitive diagnostic details are displayed."},{"error.home","Return Home"}
     }); }
 
     private static Map<String, String> ja() { return map(new String[][]{
+        {"fortune.azureError","Azure GPT-4o は現在利用できません。このフォームに戻って再試行してください。"},
         {"switch.label","表示言語"},{"home.title","Operation Oracle"},{"home.intro","安全な登録・ログインと模擬おみくじ体験。"},{"home.register","アカウント作成"},{"home.login","ログイン"},{"home.health","ヘルスチェック"},
         {"register.title","アカウント作成"},{"register.username","ユーザー名"},{"register.password","パスワード"},{"register.confirm","パスワード確認"},{"register.place","出生地"},{"register.date","生年月日"},{"register.time","出生時刻"},{"register.zone","出生タイムゾーン"},{"register.submit","登録"},{"register.loginPrompt","登録済みですか？"},{"register.login","ログイン"},
         {"login.title","ログイン"},{"login.username","ユーザー名"},{"login.password","パスワード"},{"login.submit","ログイン"},{"login.registerPrompt","アカウントが必要ですか？"},{"login.register","登録"},
