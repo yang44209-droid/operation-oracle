@@ -1,0 +1,7 @@
+# Copy to azure.properties only for local/classroom execution. The real file is gitignored.
+# Environment variables with the same names take precedence.
+ORACLE_AI_PROVIDER=azure
+ORACLE_AZURE_ENDPOINT=<azure-endpoint>
+ORACLE_AZURE_API_KEY=<classroom-api-key>
+ORACLE_AZURE_CONNECT_TIMEOUT_SECONDS=10
+ORACLE_AZURE_REQUEST_TIMEOUT_SECONDS=30

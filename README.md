@@ -36,6 +36,40 @@ Never commit real credentials. For local-only development, an ignored
 `src/main/resources/application.properties` may be copied from
 `application.properties.example`; environment variables take precedence.
 
+## AI provider configuration
+
+Mock remains the safe local default. Select the provider explicitly in the process that starts Tomcat:
+
+```text
+ORACLE_AI_PROVIDER=mock
+```
+
+For the classroom Azure APIM Chat Completions service use:
+
+```text
+ORACLE_AI_PROVIDER=azure
+ORACLE_AZURE_ENDPOINT=<azure-endpoint>
+ORACLE_AZURE_API_KEY=<classroom-api-key>
+ORACLE_AZURE_CONNECT_TIMEOUT_SECONDS=10
+ORACLE_AZURE_REQUEST_TIMEOUT_SECONDS=30
+```
+
+The endpoint must be HTTPS. Azure mode fails at initialization if its endpoint or key is missing,
+and an unknown provider also fails explicitly. There is no silent fallback: to return to local mock
+operation, restart Tomcat with `ORACLE_AI_PROVIDER=mock`. Never put a real key in source control,
+JSP parameters, sessions, logs, or the database. Tomcat must be launched by a process that inherits
+these variables.
+
+For classroom execution, `src/main/resources/azure.properties.example` may be copied to the
+gitignored `src/main/resources/azure.properties`. Environment variables override every value in
+that classpath file. Do not commit the real file to public GitHub; if a teacher explicitly requires
+the final ZIP to contain the classroom key, add it only to that submission copy without changing Java code.
+
+Normal `mvn test` runs no external Azure request. A real classroom smoke requires all Azure variables
+above and `ORACLE_RUN_AZURE_LIVE_TEST=true`; it performs a BaZi request and interpretations in all
+three supported languages. If those credentials are absent, the live test is reported as skipped,
+not passed.
+
 ## Initialize schema and fortune seed
 
 `01_schema.sql` is database-independent and creates only tables. Select the database explicitly and import schema before seed:
@@ -99,9 +133,9 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
   interpretation-language selector on the Fortune form
 - Fortune reading snapshot persistence in the existing `fortune_readings` schema
 
-The current BaZi and interpretation services are deliberately mock implementations
-for education and entertainment. Real Azure OpenAI integration, the final visual
-theme, and the presentation deck are not implemented.
+BaZi and interpretation support both the local mock service and the Azure GPT-4o adapter.
+Azure responses are schema-validated and stored with `mock=false`; failed Azure calls do not
+fall back or persist a reading. The final visual theme and presentation deck remain out of scope.
 
 Phase 3 automated HTTP smoke passed against the packaged WAR on Tomcat 9: health,
 authentication, CSRF rejection, strict validation, all three response languages,

@@ -3,3 +3,10 @@
 db.url=jdbc:mysql://localhost:3306/operation_oracle_dev?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC
 db.user=oracle_app
 db.password=replace-with-a-local-password
+
+# AI provider. Environment variables with the corresponding uppercase names take precedence.
+oracle.ai.provider=mock
+oracle.azure.endpoint=<azure-endpoint>
+oracle.azure.api-key=<classroom-api-key>
+oracle.azure.connect-timeout-seconds=10
+oracle.azure.request-timeout-seconds=30

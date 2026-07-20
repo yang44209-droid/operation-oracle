@@ -8,6 +8,7 @@ target/
 
 .env
 application.properties
+src/main/resources/azure.properties
 
 .DS_Store
 Thumbs.db
