@@ -3,6 +3,7 @@ package com.ee5805.oracle.service;
 import com.ee5805.oracle.model.*;
 import com.ee5805.oracle.time.BeijingTimeConverter;
 import java.time.ZonedDateTime;
+import java.text.Normalizer;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Set;
@@ -22,9 +23,11 @@ public final class AzureOpenAiService implements AiService {
         BeijingBirthTime beijing = converter.convert(profile);
         ZonedDateTime time = beijing.getDateTime();
         String prompt = "Calculate the Four Pillars for this Beijing Time: " + time.toLocalDateTime()
-                + " (Asia/Shanghai). Return exactly one JSON object with string fields yearPillar, monthPillar, dayPillar, hourPillar."
-                + " Each value must be exactly one Heavenly Stem followed by one Earthly Branch.";
-        JSONObject json = strictObject(client.complete("You calculate traditional BaZi for education and entertainment. Output strict JSON only; no Markdown or explanation.", prompt, 0.0, 180));
+                + " (Asia/Shanghai). Return one JSON object with exactly the string fields yearPillar, monthPillar, dayPillar, hourPillar."
+                + " Every value must contain exactly two Chinese characters: one Heavenly Stem followed by one Earthly Branch."
+                + " Values must not contain 年, 月, 日, 时, 時, 柱, parentheses, explanations, pinyin, five-element labels, zodiac labels, or Markdown."
+                + " Valid format example only (not the answer): {\"yearPillar\":\"甲子\",\"monthPillar\":\"乙丑\",\"dayPillar\":\"丙寅\",\"hourPillar\":\"丁卯\"}.";
+        JSONObject json = strictObject(client.complete("You calculate traditional BaZi for education and entertainment. Return only the requested strict JSON object. Each pillar value is exactly two Chinese characters with no suffix or explanation; no Markdown.", prompt, 0.0, 180));
         requireExactKeys(json, set("yearPillar", "monthPillar", "dayPillar", "hourPillar"));
         return new BaziResult(pillar(json, "yearPillar"), pillar(json, "monthPillar"),
                 pillar(json, "dayPillar"), pillar(json, "hourPillar"), beijing, false);
@@ -63,12 +66,35 @@ public final class AzureOpenAiService implements AiService {
         catch (JSONException e) { throw new AzureAiException("Assistant content is not valid JSON", e); }
     }
     private static String pillar(JSONObject json, String key) {
-        String value = required(json, key);
+        String value = normalizePillar(required(json, key), key);
         if (value.codePointCount(0, value.length()) != 2) throw new AzureAiException(key + " must contain exactly two characters");
         int first = value.codePointAt(0), second = value.codePointAt(value.offsetByCodePoints(0, 1));
         if (STEMS.indexOf(first) < 0) throw new AzureAiException(key + " has an invalid Heavenly Stem");
         if (BRANCHES.indexOf(second) < 0) throw new AzureAiException(key + " has an invalid Earthly Branch");
         return value;
+    }
+    private static String normalizePillar(String raw, String key) {
+        String value = Normalizer.normalize(raw.trim()
+                .replace("\uFEFF", "").replace("\u200B", "").replace("\u200C", "")
+                .replace("\u200D", "").replace("\u2060", ""), Normalizer.Form.NFC).trim();
+        String[] suffixes;
+        if ("yearPillar".equals(key)) suffixes = new String[]{"年柱", "年"};
+        else if ("monthPillar".equals(key)) suffixes = new String[]{"月柱", "月"};
+        else if ("dayPillar".equals(key)) suffixes = new String[]{"日柱", "日"};
+        else if ("hourPillar".equals(key)) suffixes = new String[]{"时柱", "時柱", "时", "時"};
+        else throw new AzureAiException("Unknown BaZi pillar field");
+        for (String suffix : suffixes) {
+            if (value.endsWith(suffix)) {
+                String candidate = value.substring(0, value.length() - suffix.length());
+                if (isValidPair(candidate)) return candidate;
+            }
+        }
+        return value;
+    }
+    private static boolean isValidPair(String value) {
+        if (value.codePointCount(0, value.length()) != 2) return false;
+        int first = value.codePointAt(0), second = value.codePointAt(value.offsetByCodePoints(0, 1));
+        return STEMS.indexOf(first) >= 0 && BRANCHES.indexOf(second) >= 0;
     }
     private static String required(JSONObject json, String key) {
         Object raw = json.opt(key); if (!(raw instanceof String) || ((String)raw).trim().isEmpty()) throw new AzureAiException(key + " is required");
