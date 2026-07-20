@@ -137,6 +137,13 @@ BaZi and interpretation support both the local mock service and the Azure GPT-4o
 Azure responses are schema-validated and stored with `mock=false`; failed Azure calls do not
 fall back or persist a reading. The final visual theme and presentation deck remain out of scope.
 
+Phase 4 live validation completed successfully against the classroom Azure APIM service and
+the isolated MySQL environment. The real test suite completed with no failures, errors, or
+skips: Azure BaZi plus Simplified Chinese, English, and Japanese interpretations all passed,
+as did the MySQL integration tests. The packaged WAR also passed the Tomcat Azure Web flow;
+the page identified the Azure provider, the reading persisted with `mock=false`, and CSRF,
+authenticated sessions, and global language switching showed no regression.
+
 Phase 3 automated HTTP smoke passed against the packaged WAR on Tomcat 9: health,
 authentication, CSRF rejection, strict validation, all three response languages,
 deterministic same-day selection, two-session isolation, bounded concurrent requests,
