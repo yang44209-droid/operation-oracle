@@ -14,7 +14,7 @@ class FortuneResultViewModelTest {
         assertEquals("zh-CN", view.getMessages().getHtmlLang()); assertEquals("您的签诗结果", view.getMessages().getHeading());
         assertEquals("八字信息", view.getMessages().getBaziTitle()); assertEquals("北京时间", view.getMessages().getBeijingTimeLabel());
         assertEquals("第 34 签", view.getFortuneHeading()); assertEquals("上签（吉）", view.getCategory());
-        assertEquals("事业", view.getInterests().get(0).getLabel()); assertEquals("模拟结果", view.getMockStatus());
+        assertEquals("事业", view.getInterests().get(0).getLabel()); assertEquals("模拟解读", view.getMockStatus());
         assertEquals("2003年6月11日 16:53", view.getBeijingTime()); assertEquals("Asia/Shanghai (UTC+08:00)", view.getZoneDisplay());
         assertFalse(view.getBeijingTime().contains("T16:53")); assertFalse(view.getBeijingTime().contains("[Asia/Shanghai]"));
     }
