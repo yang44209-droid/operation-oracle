@@ -106,6 +106,113 @@ Without complete `ORACLE_TEST_DB_*` variables, the MySQL integration test is exp
 4. Start Tomcat with `ORACLE_DB_*` available to its process.
 5. Verify `/operation-oracle/health`, then register and sign in.
 
+## Submission package and running on another PC
+
+The MySQL database itself is not embedded in the project ZIP or WAR. A new computer must
+have a compatible MySQL service available, create its own database, and import the included
+schema and seed SQL files. Do **not** copy a local MySQL data directory such as
+`C:\ProgramData\MySQL` or `MySQL Server 8.0\Data`; those files are tied to the original
+server installation, version, permissions, and Windows service.
+
+A recommended submission package is:
+
+```text
+Operation_Oracle_Group8/
+├─ source/                         # complete Maven project
+│  ├─ pom.xml
+│  ├─ README.md
+│  ├─ src/
+│  └─ tools/
+├─ dist/
+│  └─ operation-oracle.war
+├─ database/
+│  ├─ 01_schema.sql
+│  └─ 02_seed_fortunes.sql
+├─ config/
+│  ├─ application.properties.example
+│  └─ azure.properties.example
+├─ evidence/                       # screenshots of completed live validation
+└─ Operation_Oracle_Group8.pptx
+```
+
+Do not include `.git/`, the full `target/` directory, Tomcat logs, local database files,
+real database passwords, or other machine-specific files. Only the packaged WAR from
+`target/operation-oracle.war` needs to be copied into `dist/`.
+
+### Recreate the database on a new computer
+
+Create the development database with UTF-8 support:
+
+```sql
+CREATE DATABASE operation_oracle_dev
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_0900_ai_ci;
+```
+
+Import the schema and all 96 fortune poems:
+
+```powershell
+mysql --user=<mysql-user> --password --database=operation_oracle_dev --execute="SOURCE source/src/main/resources/db/01_schema.sql"
+mysql --user=<mysql-user> --password --database=operation_oracle_dev --execute="SOURCE source/src/main/resources/db/02_seed_fortunes.sql"
+```
+
+The MySQL account does not have to be named `oracle_app`, but it must have permission to
+read and write `operation_oracle_dev`. Configure the application before starting Tomcat:
+
+```powershell
+$env:ORACLE_DB_URL = "jdbc:mysql://localhost:3306/operation_oracle_dev?useUnicode=true&characterEncoding=UTF-8&serverTimezone=UTC"
+$env:ORACLE_DB_USER = "<mysql-user>"
+$env:ORACLE_DB_PASSWORD = "<mysql-password>"
+```
+
+### Select Azure or Mock mode
+
+For a live classroom Azure run:
+
+```powershell
+$env:ORACLE_AI_PROVIDER = "azure"
+$env:ORACLE_AZURE_ENDPOINT = "<classroom-endpoint>"
+$env:ORACLE_AZURE_API_KEY = "<classroom-api-key>"
+```
+
+If the classroom key has expired or Azure is unavailable, the complete local workflow can
+still be demonstrated explicitly in Mock mode:
+
+```powershell
+$env:ORACLE_AI_PROVIDER = "mock"
+```
+
+There is no silent Azure-to-Mock fallback. Restart Tomcat after changing the provider.
+
+### Deploy the submitted WAR
+
+Copy the submitted WAR into Tomcat:
+
+```powershell
+Copy-Item ".\dist\operation-oracle.war" "<tomcat-home>\webapps\operation-oracle.war" -Force
+```
+
+Tomcat must be started from a process that inherits the database and AI provider environment
+variables. Then verify:
+
+```text
+http://localhost:8080/operation-oracle/health
+http://localhost:8080/operation-oracle/
+```
+
+A `404` at `http://localhost:8080/` alone is not an application failure when no Tomcat ROOT
+application is installed.
+
+For assessment or future reproduction, retain screenshots or other evidence showing:
+
+- the Maven test summary with no failures, errors, or skips;
+- successful Simplified Chinese, English, and Japanese Azure results;
+- the page identifying the Azure provider;
+- `/operation-oracle/health` returning `200 / OK`;
+- a persisted `fortune_readings` row with `mock=false`.
+
+Do not include API keys, database passwords, or private birth details in screenshots.
+
 ## Current capabilities
 
 - Registration with server-side input and IANA time-zone validation
